@@ -217,11 +217,16 @@ final class G7SessionModeMigrationTests: XCTestCase {
     }
 
     func testPairingWithADifferentSensorReplacesTheFollowedOne() {
-        let state = G7CGMManagerState(rawValue: legacyRawState)
+        // Long expired, so the new sensor replaces it at once rather than waiting beside a sensor that still reads.
+        var raw = legacyRawState
+        raw["activatedAt"] = Date(timeIntervalSinceNow: -30 * 24 * 3600)
+        let state = G7CGMManagerState(rawValue: raw)
         let manager = makeManager(state: state)
+        manager.makeStandbyBluetoothManager = { TestBluetoothManager() }
 
         manager.applyPairingResult(pairingCode: "0420", peripheralIdentifier: UUID(), sharedKey: Data(repeating: 3, count: 16), sensorName: "DXCMzz")
 
+        XCTAssertNil(manager.state.nextSensor)
         XCTAssertNil(manager.state.sensorID)
         XCTAssertEqual(manager.state.previousSensor?.sensorID, "DXCM99")
         XCTAssertEqual(manager.state.previousSensor?.endReason, .replaced)
