@@ -244,8 +244,12 @@ final class G7CalibrationTests: XCTestCase {
         state.sensorID = "DXCM99"
         state.pairingCode = "0420"
         state.calibration = G7CalibrationRecord(glucose: 105, enteredAt: Date())
+        // Long expired, so the new sensor replaces it at once rather than waiting beside a sensor that still reads.
+        state.activatedAt = Date(timeIntervalSinceNow: -30 * 24 * 3600)
         let manager = G7CGMManager(state: state, sensor: G7Sensor(mode: .direct, credentials: state.sensorCredentials, bluetoothManager: TestBluetoothManager()))
+        manager.makeStandbyBluetoothManager = { TestBluetoothManager() }
         manager.applyPairingResult(pairingCode: "1234", peripheralIdentifier: UUID(), sharedKey: Data(repeating: 1, count: 16), sensorName: "DXCMzz")
+        XCTAssertNil(manager.state.nextSensor)
         XCTAssertNil(manager.calibration)
     }
 }
