@@ -131,6 +131,24 @@
         }
       }
     },
+    "Last Heard" : {
+      "comment" : "Row label for when the next sensor last sent a reading"
+    },
+    "Takes over at its next reading" : {
+      "comment" : "Next sensor card label once its warmup is done"
+    },
+    "The current sensor keeps giving readings. This sensor takes over at its first reading after warmup." : {
+      "comment" : "Footer of the next sensor page explaining when it takes over"
+    },
+    "This sensor will not take over. The current sensor stays in use; discard this one and pair a new sensor." : {
+      "comment" : "Footer of the next sensor page after it failed"
+    },
+    "Warmup Done" : {
+      "comment" : "Row label for when the next sensor's warmup completes"
+    },
+    "Warmup done in %1$@" : {
+      "comment" : "Next sensor row value while it warms up (1: remaining time, e.g. 18 min)"
+    },
     "– – –" : {
       "comment" : "No glucose value representation (3 dashes for mg/dL)",
       "localizations" : {
@@ -436,9 +454,6 @@
     "%1$@ connects to your G7, ONE+ or Stelo sensor directly. Pair it with the 4-digit code printed on the sensor applicator, and the Dexcom app is not needed." : {
       "comment" : "Descriptive text on G7StartupView (1: appName)"
     },
-    "%1$@ failed" : {
-      "comment" : "Next sensor row value after it reported a failure (1: sensor name)"
-    },
     "%1$@ is connected to the sensor directly and does not need the %2$@ app. A sensor works with only one app at a time, so it will take readings away for as long as it is on this phone. Delete it, or offload it under Settings, General, iPhone Storage." : {
       "comment" : "Body of the settings warning when a Dexcom app is installed in direct mode (1: appName, 2: Dexcom app name)"
     },
@@ -453,12 +468,6 @@
     },
     "%1$@ takes over now, even if it is still warming up." : {
       "comment" : "Message of the stop confirmation with a next sensor paired (1: its name)"
-    },
-    "%1$@ takes over once warmed up" : {
-      "comment" : "Next sensor row value before its first reading (1: sensor name)"
-    },
-    "%1$@ warming up" : {
-      "comment" : "Next sensor row value while it warms up (1: sensor name)"
     },
     "%1$@ will let go of the sensor and read through the Dexcom app's session again. Glucose and sensor alerts then come from the Dexcom app, and %1$@ stops uploading to Dexcom Share. You can pair directly again later with the sensor's code." : {
       "comment" : "Message of the confirmation for switching back to the Dexcom app's session (1: appName)"
@@ -2175,7 +2184,7 @@
       "comment" : "Calibration outcome: rejected (1: time entered, 2: the sensor's reason)"
     },
     "Failed" : {
-      "comment" : "Row label for when the previous sensor failed"
+      "comment" : "Next sensor row value after it reported a failure\nRow label for when the previous sensor failed"
     },
     "Fingersticks only" : {
       "comment" : "Calibration advice heading: fingersticks only"
@@ -3532,7 +3541,7 @@
       "comment" : "Accessibility label for the countdown to the next G7 reading (1: duration)"
     },
     "Next Sensor" : {
-      "comment" : "Row label for a sensor paired while the current one still reads"
+      "comment" : "Navigation title of the next sensor page\nRow label linking to the next sensor page"
     },
     "No sensor" : {
       "comment" : "Watch direct read pairing code status when there is no sensor"
@@ -5594,7 +5603,7 @@
       }
     },
     "Sensor Failed" : {
-      "comment" : "Row label for when the previous sensor was first seen to have failed"
+      "comment" : "Row label for when the next sensor was first seen to have failed\nRow label for when the previous sensor was first seen to have failed"
     },
     "Sensor Is On, Continue" : {
       "comment" : "Button title to proceed from the apply-sensor screen to code entry"
@@ -5770,7 +5779,7 @@
       "comment" : "title for g7 settings row showing the sensor serial number"
     },
     "Session" : {
-      "comment" : "Section header for the previous sensor's session dates"
+      "comment" : "Section header for the next sensor's session dates\nSection header for the previous sensor's session dates"
     },
     "Session ended" : {
       "comment" : "Sensor card label once the session is over"
