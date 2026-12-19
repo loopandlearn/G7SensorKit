@@ -250,6 +250,25 @@ final class G7CGMManagerTests: XCTestCase {
         XCTAssertEqual(Self.sensorID, manager.state.previousSensor?.sensorID)
     }
 
+    /// The next sensor's warmup ends when its own version message says, and that length is kept
+    /// with it across a relaunch.
+    func testNextSensorKeepsTheWarmupItReports() throws {
+        let manager = makeManager(gracePeriod: 60)
+        manager.makeStandbyBluetoothManager = { TestBluetoothManager() }
+        manager.applyPairingResult(pairingCode: "1234", peripheralIdentifier: UUID(), sharedKey: Data([1, 2]), sensorName: "DXCM42")
+        XCTAssertNil(manager.state.nextSensor?.warmupDuration)
+        XCTAssertTrue(try XCTUnwrap(manager.standbySensor).needsVersionInfo)
+
+        // A 10-day sensor's version message with its warmup changed to 30 minutes (0x0708 s).
+        let version = try XCTUnwrap(ExtendedVersionMessage(data: Data(hexadecimalString: "5200c0d70d00080700020404ff0c00")!))
+        XCTAssertEqual(30 * 60, version.warmupDuration)
+        manager.standby(try XCTUnwrap(manager.standbySensor), didReceive: version)
+
+        XCTAssertEqual(30 * 60, manager.state.nextSensor?.warmupDuration)
+        XCTAssertEqual(manager.state.nextSensor, G7CGMManagerState(rawValue: manager.state.rawValue).nextSensor)
+        XCTAssertNil(manager.state.extendedVersion)
+    }
+
     /// Either sensor can be let go of on its own: discarding the next keeps the current; stopping
     /// the current hands over to the next at once, warmed up or not.
     func testEitherSensorCanBeStoppedOnItsOwn() {

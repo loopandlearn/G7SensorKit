@@ -660,6 +660,8 @@ public class G7CGMManager: CGMManager {
     private func startStandby(_ next: G7NextSensor) {
         let standby = G7Sensor(mode: .direct, credentials: next.credentials, bluetoothManager: makeStandbyBluetoothManager(),
                                displayType: displayType, delegateQueue: sensor.delegateQueue)
+        // Its version message gives the length of its warmup.
+        standby.needsVersionInfo = next.warmupDuration == nil
         let listener = G7StandbyListener(manager: self)
         standby.delegate = listener
         lockedStandby.value = (standby, listener)
@@ -706,6 +708,12 @@ public class G7CGMManager: CGMManager {
         }
         logDeviceCommunication("Next sensor \(next.sensorID) has warmed up; switching to it.", type: .connection)
         forgetSensor(reason: .replaced, nextSensorReading: message)
+    }
+
+    /// The next sensor's version message, for the length of its warmup.
+    func standby(_ standby: G7Sensor, didReceive extendedVersion: ExtendedVersionMessage) {
+        guard state.nextSensor != nil, lockedStandby.value?.sensor === standby, extendedVersion.warmupDuration > 0 else { return }
+        mutateState { $0.nextSensor?.warmupDuration = extendedVersion.warmupDuration }
     }
 
     /// A key the next sensor's handshake produced, or nil when it refused the stored one.
@@ -1752,7 +1760,9 @@ final class G7StandbyListener: G7SensorDelegate {
     func sensorDisconnected(_ sensor: G7Sensor, suspectedEndOfSession: Bool) {}
     func sensor(_ sensor: G7Sensor, logComms comms: String) {}
     func sensor(_ sensor: G7Sensor, didReadBackfill backfill: [G7BackfillMessage]) {}
-    func sensor(_ sensor: G7Sensor, didReceive extendedVersion: ExtendedVersionMessage) {}
+    func sensor(_ sensor: G7Sensor, didReceive extendedVersion: ExtendedVersionMessage) {
+        manager?.standby(sensor, didReceive: extendedVersion)
+    }
     func sensor(_ sensor: G7Sensor, didReceive transmitterVersion: TransmitterVersionMessage) {}
     func sensor(_ sensor: G7Sensor, didReceiveCalibrationResponse response: G7CalibrateRxMessage) {}
     func sensor(_ sensor: G7Sensor, didDiscardStaleCalibrationEnteredAt date: Date) {}

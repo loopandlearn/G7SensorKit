@@ -41,7 +41,6 @@ struct G7SettingsView: View {
     @State private var showingShareSignIn = false
     @State private var showingDexcomAppModeConfirmation = false
     @State private var showingStopCurrentConfirmation = false
-    @State private var showingDiscardNextConfirmation = false
     @State private var showingDexcomAppModeInstructions = false
     @State private var showingHideSimulatedWarningSheet = false
 
@@ -77,6 +76,7 @@ struct G7SettingsView: View {
                 sensorSection
             }
             sessionSection
+            nextSensorSection
             previousSensorSection
 
             Section("Bluetooth") {
@@ -164,18 +164,6 @@ struct G7SettingsView: View {
             } else {
                 Text(LocalizedString("The sensor is no longer read. Pair a new sensor to get readings again.", comment: "Message of the stop confirmation without a next sensor"))
             }
-        }
-        .confirmationDialog(
-            LocalizedString("Discard Next Sensor?", comment: "Title of the confirmation for dropping the next sensor"),
-            isPresented: $showingDiscardNextConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(LocalizedString("Discard", comment: "Confirmation button to drop the next sensor"), role: .destructive) {
-                viewModel.discardNextSensor()
-            }
-            Button(LocalizedString("Cancel", comment: "Button text to cancel G7 setup"), role: .cancel) {}
-        } message: {
-            Text(LocalizedString("The current sensor stays in use. Pair the new sensor again to have it take over.", comment: "Message of the confirmation for dropping the next sensor"))
         }
         .navigationBarItems(trailing: doneButton)
         .sheet(isPresented: $showingCalibration) {
@@ -341,23 +329,46 @@ struct G7SettingsView: View {
                     }
 
                 }
-                if let next = viewModel.nextSensor {
-                    LabeledValueView(
-                        label: LocalizedString("Next Sensor", comment: "Row label for a sensor paired while the current one still reads"),
-                        value: String(
-                            format: next.failedAt != nil
-                                ? LocalizedString("%1$@ failed", comment: "Next sensor row value after it reported a failure (1: sensor name)")
-                                : next.latestReading?.algorithmState.isInWarmup == true
-                                ? LocalizedString("%1$@ warming up", comment: "Next sensor row value while it warms up (1: sensor name)")
-                                : LocalizedString("%1$@ takes over once warmed up", comment: "Next sensor row value before its first reading (1: sensor name)"),
-                            next.sensorID
-                        )
-                    )
-                    Button(role: .destructive, action: { showingDiscardNextConfirmation = true }) {
-                        Text(LocalizedString("Discard Next Sensor", comment: "Button to drop the sensor paired to take over"))
+            }
+        }
+    }
+
+    /// A link to the sensor paired to take over, in its own unheaded section, with how far it has got.
+    @ViewBuilder
+    private var nextSensorSection: some View {
+        if let next = viewModel.nextSensor {
+            Section {
+                NavigationLink(destination: G7NextSensorView(viewModel: viewModel)) {
+                    TimelineView(.periodic(from: .now, by: 15)) { context in
+                        HStack {
+                            Text(LocalizedString("Next Sensor", comment: "Row label linking to the next sensor page"))
+                            Spacer()
+                            nextSensorStatus(G7NextSensorProgress(next, now: context.date), now: context.date)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func nextSensorStatus(_ progress: G7NextSensorProgress, now: Date) -> some View {
+        switch progress {
+        case .waitingForFirstReading:
+            Text(LocalizedString("Waiting for first reading", comment: "Sensor card label after pairing, before the first reading"))
+                .foregroundColor(.secondary)
+        case .warmingUp(let until, _):
+            Text(String(format: LocalizedString("Warmup done in %1$@", comment: "Next sensor row value while it warms up (1: remaining time, e.g. 18 min)"), G7NextSensorProgress.remainingWarmup(until: until, now: now)))
+                .foregroundColor(.secondary)
+        case .takingOver:
+            Text(LocalizedString("Takes over at its next reading", comment: "Next sensor card label once its warmup is done"))
+                .foregroundColor(.secondary)
+        case .failed:
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundColor(guidanceColors.critical)
+            Text(LocalizedString("Failed", comment: "Next sensor row value after it reported a failure"))
+                .foregroundColor(.secondary)
         }
     }
 
