@@ -47,8 +47,8 @@ private final class RecordingDelegate: CGMManagerDelegate {
     nonisolated func cgmManager(_ manager: CGMManager, didUpdate status: CGMManagerStatus) {}
     nonisolated func startDateToFilterNewData(for manager: CGMManager) -> Date? { nil }
     nonisolated func cgmManager(_ manager: CGMManager, hasNew readingResult: CGMReadingResult) {}
-    nonisolated(unsafe) var cgmEvents: [PersistedCgmEvent] = []
-    nonisolated func cgmManager(_ manager: CGMManager, hasNew events: [PersistedCgmEvent]) {
+    var cgmEvents: [PersistedCgmEvent] = []
+    func cgmManager(_ manager: CGMManager, hasNew events: [PersistedCgmEvent]) async {
         cgmEvents.append(contentsOf: events)
     }
     nonisolated func cgmManagerDidUpdateState(_ manager: CGMManager) {}
@@ -116,7 +116,6 @@ class G7LifecycleAlertManagerTests: XCTestCase {
         let manager = G7CGMManager(state: state, sensor: sensor)
         recorder = RecordingDelegate()
         manager.cgmManagerDelegate = recorder
-        manager.delegateQueue = DispatchQueue.main
         return manager
     }
 
@@ -404,6 +403,40 @@ class G7LifecycleAlertManagerTests: XCTestCase {
         XCTAssertTrue(recorder.retracted.contains { $0.alertIdentifier == G7LifecycleAlert.sensorFailed.rawValue })
         XCTAssertEqual(manager.state.sensorID, "DXCM98")
         XCTAssertNil(manager.state.sensorFailedAlertIssuedFor)
+    }
+
+    func testAFailedSensorStaysTheStatusUntilReplaced() {
+        let manager = sensorIssueManager()
+        manager.sensor(manager.sensor, didRead: reading(state: 25, minutes: 1))
+        settle()
+
+        XCTAssertNil(manager.state.sensorID)
+        XCTAssertEqual(manager.lifecycleState, .failed)
+        XCTAssertFalse(manager.cgmManagerStatus.hasValidSensorSession)
+
+        XCTAssertTrue(manager.sensor(manager.sensor, didDiscoverNewSensor: "DXCM98", activatedAt: Date(), peripheralIdentifier: UUID()))
+        settle()
+
+        XCTAssertNotEqual(manager.lifecycleState, .failed)
+    }
+
+    func testADirectFailedSensorStaysTheStatusUntilANewOneIsPaired() {
+        var state = G7CGMManagerState()
+        state.sessionMode = .direct
+        state.sensorID = "DXCM99"
+        state.activatedAt = Date(timeIntervalSinceNow: -3600)
+        state.pairingCode = "1234"
+        let manager = makeManager(state: state)
+        manager.sensor(manager.sensor, didRead: reading(state: 25, minutes: 1))
+        settle()
+
+        XCTAssertNil(manager.state.pairingCode)
+        XCTAssertEqual(manager.lifecycleState, .failed)
+
+        var pairing = manager.state
+        pairing.pairingCode = "5678"
+        let pairingManager = makeManager(state: pairing)
+        XCTAssertEqual(pairingManager.lifecycleState, .connecting)
     }
 
     func testASensorWhoseSessionEndedIsNotAdoptedAgain() {
