@@ -238,7 +238,8 @@ final class G7SessionModeMigrationTests: XCTestCase {
     }
 
     func testPairingWithADifferentSensorReplacesTheFollowedOne() {
-        let state = G7CGMManagerState(rawValue: legacyRawState)
+        var state = G7CGMManagerState(rawValue: legacyRawState)
+        state.activatedAt = Date(timeIntervalSinceNow: -11 * 24 * 60 * 60)
         let manager = makeManager(state: state)
 
         manager.applyPairingResult(pairingCode: "0420", peripheralIdentifier: UUID(), sharedKey: Data(repeating: 3, count: 16), sensorName: "DXCMzz")

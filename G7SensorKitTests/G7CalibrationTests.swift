@@ -240,6 +240,7 @@ final class G7CalibrationTests: XCTestCase {
         var state = G7CGMManagerState()
         state.sessionMode = .direct
         state.sensorID = "DXCM99"
+        state.activatedAt = Date(timeIntervalSinceNow: -11 * 24 * 60 * 60)
         state.pairingCode = "0420"
         state.calibration = G7CalibrationRecord(glucose: 105, enteredAt: Date())
         let manager = G7CGMManager(state: state, sensor: G7Sensor(mode: .direct, credentials: state.sensorCredentials, bluetoothManager: TestBluetoothManager()))
